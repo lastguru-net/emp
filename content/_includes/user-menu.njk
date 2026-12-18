@@ -9,13 +9,14 @@
     </div>
     <div class="dialog-items">
         <button id="user-menu-sign-in" class="dialog-item" type="button">{{ sitestrings[siteconfig.lang].sign_in }}</button>
-        <button id="user-menu-sign-out" class="dialog-item" type="button" hidden>{{ sitestrings[siteconfig.lang].sign_out }}</button>
+        <a id="user-menu-profile" class="dialog-item" href="{{ '/profile/' | url }}" hidden>{{ sitestrings[siteconfig.lang].profile_title }}</a>
         {% if cmsPath %}
         <a id="user-menu-cms" class="dialog-item" href="{{ cmsPath | url }}" hidden>{{ sitestrings[siteconfig.lang].cms_title }}</a>
         {% endif %}
         {% if siteelements.features.privacyPolicy == "sidebar" %}
         <a class="dialog-item" href="{{ siteelements.privacyPolicy.url | url }}">{{ siteelements.privacyPolicy.name }}</a>
         {% endif %}
+        <button id="user-menu-sign-out" class="dialog-item" type="button" hidden>{{ sitestrings[siteconfig.lang].sign_out }}</button>
     </div>
     <p id="user-menu-status" class="user-menu-status" role="status" aria-live="polite" hidden>{{ sitestrings[siteconfig.lang].user_menu_error }}</p>
 </dialog>

@@ -18,7 +18,7 @@ registerFilters({
 });
 const context = {
     siteconfig,
-    siteelements: data("siteelements"),
+    siteelements: { social: { twitter_x: "site_account" } },
     sitestrings: data("sitestrings"),
     inlinesvg: data("inlinesvg"),
     page: { url: "/custom/a&b%20c/" }, title: "A & B"

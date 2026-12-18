@@ -1,9 +1,9 @@
-{% if postAttachments | length %}
+{% if attachments | length %}
 <section class="postattachments">
     <h2>{{ sitestrings[siteconfig.lang].post_attachments }}</h2>
     <ul>
-        {% for file in postAttachments %}
-        <li><a href="{{ file.path | url }}">{{ file.name }}</a></li>
+        {% for file in attachments %}
+        <li><a href="{{ file | urlencode | replace("%2F", "/") | url }}">{{ file.split("/") | last }}</a></li>
         {% endfor %}
     </ul>
 </section>

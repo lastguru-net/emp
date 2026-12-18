@@ -3,11 +3,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createRequire } from "node:module";
 import test from "node:test";
 
-const cli = createRequire(import.meta.url).resolve("@11ty/eleventy/cli");
-const plugin = new URL("../_11ty/post-additions.js", import.meta.url).href;
+const cli = path.join(import.meta.dirname, "../node_modules/@11ty/eleventy/cmd.cjs");
+const postData = new URL("../content/posts/posts.11tydata.js", import.meta.url).href;
 const template = new URL("../content/_includes/post-additions.njk", import.meta.url);
 const dates = new URL("../_11ty/dates.js", import.meta.url).href;
 
@@ -21,11 +20,9 @@ test("Eleventy exposes sorted nested updates without changing post bodies", () =
     const read = name => readFileSync(path.join(root, "_site", name), "utf8");
     const reports = () => read("report.json").trim().split("\n").map(line => JSON.parse(line));
     try {
-        write("eleventy.config.mjs", `import updates from ${JSON.stringify(plugin)};
-import dates from ${JSON.stringify(dates)};
+        write("eleventy.config.mjs", `import dates from ${JSON.stringify(dates)};
 export default config => {
     config.addPlugin(dates);
-    config.addPlugin(updates);
     config.addShortcode("reportdata", (item) => JSON.stringify({
         title: item.data.title, date: item.date, updated: item.data.updated,
         excerpt: item.data.excerpt, content: item.templateContent,
@@ -35,6 +32,7 @@ export default config => {
 };`);
         write("content/_data/siteconfig.json", '{"lang":"en"}');
         write("content/_data/sitestrings.json", '{"en":{"post_updates":"Updates"}}');
+        write("content/posts/posts.11tydata.mjs", `export { default } from ${JSON.stringify(postData)};`);
         write("content/posts/posts.json", JSON.stringify({ layout: "post.njk", tags: ["posts"], permalink: "/{{ title }}/" }));
         write("content/_includes/post-additions.njk", readFileSync(template, "utf8"));
         write("content/_includes/post.njk", '{{ content | safe }}{% include "post-additions.njk" %}');

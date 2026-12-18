@@ -53,6 +53,7 @@ async function browser(initialUrl = "https://emp.test/blog/post/?x=1#part", meth
     };
     const context = { URL, URLSearchParams, TextEncoder, Uint8Array, crypto: webcrypto, btoa,
         location, history, localStorage, sessionStorage, Date, AbortSignal,
+        navigator: { locks: { request: (_name, _options, action) => action() } },
         fetch: (input, init) => { calls.push([input, init, location.href]); return b.respond(input, init); },
     };
     const source = await renderAuthenticationMethod({ method: "github", options: methodOptions }, siteUrl);
@@ -67,7 +68,7 @@ async function browser(initialUrl = "https://emp.test/blog/post/?x=1#part", meth
 
 async function begin(b) {
     await b.auth.signIn();
-    return JSON.parse(b.sessionStorage.getItem(pendingKey));
+    return JSON.parse(b.localStorage.getItem(pendingKey));
 }
 async function callback(b, query) {
     b.location.href = `${siteUrl}${query}`;
@@ -120,21 +121,16 @@ test("GitHub sign-in binds PKCE and state, exchanges only code/verifier, and res
     assert.equal(await b.auth.restore(), null);
 });
 
-test("invalid state consumes a pending sign-in and replay without pending state leaves the URL alone", async () => {
+test("an unrelated callback leaves the legitimate pending sign-in and URL alone", async () => {
     const b = await browser();
     const pending = await begin(b);
-    await assert.rejects(callback(b, "?code=abc&state=wrong"), /state/i);
+    const before = b.localStorage.getItem(pendingKey);
+    assert.equal(await callback(b, "?code=abc&state=wrong"), null);
     assert.equal(b.calls.length, 0);
-    assert.equal(b.location.replaced, pending.returnTo);
-    const replayUrl = `${siteUrl}?code=abc&state=${pending.state}`;
-    b.location.replaced = undefined;
-    assert.equal(await callback(b, `?code=abc&state=${pending.state}`), null);
-    assert.equal(b.calls.length, 0);
-    assert.equal(b.location.href, replayUrl);
-    assert.equal(b.location.replaced, undefined);
-    assert.equal(b.auth.error, true);
-    assert.equal(await b.auth.restore(), null);
+    assert.equal(b.location.href, siteUrl + "?code=abc&state=wrong");
+    assert.equal(b.localStorage.getItem(pendingKey), before);
     assert.equal(b.auth.error, false);
+    assert.equal((await callback(b, `?code=abc&state=${pending.state}`)).name, "Octocat");
 });
 
 test("a completed callback cannot exchange again or replace its established session", async () => {
@@ -162,7 +158,7 @@ test("stale application configuration or expired authorization cannot exchange a
         const b = await browser();
         const pending = await begin(b);
         change(pending);
-        b.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+        b.localStorage.setItem(pendingKey, JSON.stringify(pending));
         await assert.rejects(callback(b, `?code=abc&state=${pending.state}`), /state/i);
         assert.equal(b.calls.length, 0);
         assert.equal(b.localStorage.getItem(sessionKey), null);
@@ -197,7 +193,7 @@ test("unsafe or absent return destination falls back to the callback URL regardl
     const successful = await browser();
     const pending = await begin(successful);
     pending.returnTo = "https://evil.test/private";
-    successful.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+    successful.localStorage.setItem(pendingKey, JSON.stringify(pending));
     await callback(successful, `?code=abc&state=${pending.state}`);
     assert.equal(successful.location.href, siteUrl);
     assert.equal(successful.location.replaced, undefined);
@@ -205,8 +201,8 @@ test("unsafe or absent return destination falls back to the callback URL regardl
     const failed = await browser();
     const missingReturn = await begin(failed);
     delete missingReturn.returnTo;
-    failed.sessionStorage.setItem(pendingKey, JSON.stringify(missingReturn));
-    await assert.rejects(callback(failed, "?code=abc&state=wrong"));
+    failed.localStorage.setItem(pendingKey, JSON.stringify(missingReturn));
+    await assert.rejects(callback(failed, `?error=access_denied&state=${missingReturn.state}`));
     assert.equal(failed.location.href, siteUrl);
     assert.equal(failed.location.replaced, undefined);
     assert.equal(failed.calls.length, 0);
@@ -221,7 +217,7 @@ test("ordinary homepage queries are preserved before and after a sign-in", async
         const pending = await begin(b);
         assert.equal(await b.auth.restore(), null);
         assert.equal(b.location.href, url);
-        assert.equal(b.sessionStorage.getItem(pendingKey) !== null, true);
+        assert.equal(b.localStorage.getItem(pendingKey) !== null, true);
         assert.equal(b.calls.length, 0);
         assert.equal(pending.returnTo, url);
         assert.equal((await callback(b, `?code=abc&state=${pending.state}`)).name, "Octocat");
@@ -324,12 +320,12 @@ test("a cancelled or superseded in-flight callback cannot log in, report errors 
             b.location.replaced = undefined;
             await b.auth[action]();
             const navigation = b.location.assigned;
-            const nextPending = b.sessionStorage.getItem(pendingKey);
+            const nextPending = b.localStorage.getItem(pendingKey);
             resolveProfile(status === 200 ? Response.json(profile) : new Response(null, { status }));
             assert.equal(await restoring, null);
             assert.equal(b.localStorage.getItem(sessionKey), null);
             assert.equal(b.sessionStorage.getItem("emp.github.error"), null);
-            assert.equal(b.sessionStorage.getItem(pendingKey), nextPending);
+            assert.equal(b.localStorage.getItem(pendingKey), nextPending);
             assert.equal(b.location.assigned, navigation);
             assert.equal(b.location.replaced, undefined);
         }

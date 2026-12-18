@@ -172,7 +172,7 @@ Start by setting `url` to your complete public site URL, including any deploymen
 This file contains configuration for site-specific elements such as menu items, social media links, header and footer settings. Key sections include:
 
 - **Features**: Settings for post properties, JSON-LD structured data, the sitemap link, and social sharing buttons. The sitemap file is generated regardless of its link setting. Set `features.postproperties` to `"below"` (default) or `"above"` for placement relative to the full-post image, or `false` to hide properties everywhere. `true` also places properties below the image.
-  Set `features.sharer` to `"both"` (default), `"above"` or `"below"` to place sharing controls around the main body on posts and pages, or `false` to hide them. Existing `true` still means below. Above-body controls follow the title, image and post properties; below-body controls precede any attachments, updates and post navigation.
+  Set `features.sharer` to `"both"` (default), `"above"` or `"below"` to place sharing controls around the main body on posts and pages, or `false` to hide them. Existing `true` still means below. Above-body controls follow the title, image and post properties; below-body controls precede any attachments, updates and post navigation. Pages and posts can override this setting in frontmatter.
 - **Feeds**: Full content or excerpts, RSS/Atom/JSON links in the HTML head, and the RSS link in the footer. Feed files are generated regardless of their link settings.
 - **Menu**: Labels and URLs for the home link and additional menu items.
 - **Header**: Header image for the landing page.
@@ -286,6 +286,9 @@ The header contains metadata for the post or page. Set **title** for both posts 
 - **date** (*recommended for posts*): The publication date in `YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS` format. For an explicit timezone offset, use an ISO datetime such as `2026-10-19T12:00:00+03:00`. Dates and times without a timezone are interpreted as UTC; all date output uses UTC.
 - **updated**: Optional last modification date in the same formats as **date**. When present, it is used in BlogPosting JSON-LD, the sitemap, and the Atom and JSON feeds.
 - **permalink**: Overrides the default URL for the post/page.
+- **sharer**: Omit it to inherit `siteelements.features.sharer`. Set `above`, `below`, or `both` to choose placement, even when site-wide sharing is off. The YAML booleans `true` and `false` mean below and hidden, respectively.
+- **script**: Optional site-root output path to an additional local JavaScript ES module, loaded on this page/post. EMP hashes its source file for cache busting and applies the deployment prefix. Passthrough files and Eleventy-generated scripts are supported.
+- **execute**: Optional trusted JavaScript statements to run once on `DOMContentLoaded`, including function calls with arguments. See [Page-specific JavaScript](#page-specific-javascript) below.
 - **image**: Path to the title image, relative to the `content` folder.
 - **thumbnail**: Optional path for a thumbnail image to use in post lists instead of the title image. To hide the thumbnail completely instead, use `thumbnail: false`.
 - **attachments**: Optional list of local site-file paths. An Attachments block displays filename-only links above any post updates; an omitted or empty list produces no block. Use site-root paths, such as the example below. General files can live under `assets/`, which is copied unchanged; existing images are available under `/images/`.
@@ -308,6 +311,48 @@ attachments:
 Attachment paths are plain local paths, not external URLs. Like updates, the attachment block appears on post pages and the single-post homepage, but is excluded from feeds, search text and reading-time/word counts.
 
 The `posts.json` and `pages.json` files contain the default header variables. The most important setting there is **permalink**, which defines how URLs are generated for pages and posts. You can customize the default URL there. Note that the system depends on the **layout** and **tags** variables as they are set there, so it is not recommended to change them.
+
+### Page-specific JavaScript
+
+Use `script` and `execute` in a page or post's frontmatter to load an additional file and initialize its behavior when the DOM is ready:
+
+```markdown
+---
+title: Interactive example
+script: /assets/js/example.js
+execute: 'initExample("example-result", { message: "Ready" });'
+---
+
+<p id="example-result">Waiting for JavaScript.</p>
+```
+
+Create `assets/js/example.js` (the existing asset passthrough copies it into the site). Use a plain site-root output path without a deployment prefix, query string or fragment, not a remote URL:
+
+```js
+window.initExample = (elementId, options) => {
+    document.getElementById(elementId).textContent = options.message;
+};
+```
+
+`script` loads a separate **ES module**, like EMP's main JavaScript bundle. It supports native imports and runs in strict mode with its own scope. Expose functions used by `execute` explicitly on `window`; top-level declarations and module exports do not become globals automatically. Normal module execution happens before `DOMContentLoaded`, but asynchronous initialization (including top-level `await`) must manage its own readiness. Expose the callable synchronously if `execute` needs it at DOM readiness.
+
+`execute` contains JavaScript statements inserted directly into a one-time `DOMContentLoaded` listener, not a function name. Calls can pass arguments, use objects or invoke several functions; no `eval` or function-name lookup is involved. Quote a one-line YAML value when it contains `: `, as above, or use a literal block for multiline code:
+
+```yaml
+execute: |
+  initExample("example-result", { message: "Ready" });
+  document.body.classList.add("example-ready");
+```
+
+This is trusted author-written inline JavaScript, not sandboxed content. Inline-script HTML rules apply: avoid literal `</script>` sequences in the code (use `\x3C/script>` in a JavaScript string instead). Static `import` declarations belong in the module file, not inside the event listener. Imported files must be served at their resolved URLs and have their own cache behavior; the entry file's hash does not invalidate its imports.
+
+Both fields are optional independently: use `script` alone for a self-initializing module, or `execute` alone for DOM manipulation or calls to global functions supplied by other page code. A missing script file fails the build; missing functions and other runtime errors are not silently ignored.
+
+These fields apply to the current document in both regular and primitive layouts, independently of `siteelements.features.js` (the local UI bundle switch). They are not inherited from posts displayed on homepages or archive lists, and do not add executable code to feeds. Pages without these fields are unchanged. A path such as `/assets/js/example.js` becomes `/blog/assets/js/example.js?hash=...` when the site is deployed under `/blog/`.
+
+For a generated script, use its output URL in `script`, not its template filename. For example, a template `content/utils/example.njk` with `permalink: /assets/js/example.js` is referenced as `/assets/js/example.js`. EMP uses Eleventy's URL-to-input mapping to hash that template file. For passthrough assets, it hashes the source asset itself.
+
+The token covers **only that source file's contents**, not generated bytes. Editing the producing template changes the token; changes only to included files, template data, dependencies or minifier settings do not. Multiple outputs from the same template share its token. This is a deliberately limited cache-busting token, not subresource integrity. EMP's own bundles retain their existing broader `addDirHash` fingerprints.
 
 ### Post decorations
 

@@ -8,6 +8,7 @@ import { createPostCardRenderer } from "../extensions/postlist/post-card.js";
 import registerDates from "../_11ty/dates.js";
 import registerFilters from "../_11ty/filters.js";
 import registerExcerpt from "../_11ty/excerpt.js";
+import siteconfig from "../content/_data/siteconfig.js";
 
 const renderCard = createPostCardRenderer(html, renderProperties);
 
@@ -43,7 +44,7 @@ test("card rendering escapes text and attributes", () => {
     assert.doesNotMatch(html, /<strong>|<img src=x|onclick="bad/);
 });
 
-const prepareCards = async posts => {
+const prepareCards = async (posts, features = {}) => {
     const env = new nunjucks.Environment(new nunjucks.FileSystemLoader("content/_includes"), { autoescape: true });
     const shortcodes = {};
     const config = {
@@ -61,7 +62,7 @@ const prepareCards = async posts => {
     await staticPostlist.setup(config);
     const context = {
         siteconfig: { lang: "en", pagination: { authorLinkPrefix: "/people/", tagLinkPrefix: "/" } },
-        siteelements: { features: { postproperties: true, postlistThumbnail: false } },
+        siteelements: { features: { postproperties: true, postlistThumbnail: false, ...features } },
         sitestrings: { en: { words: "words", posts_by: "Posts by", posts_tagged: "Posts tagged" } },
         siteauthors: { author: { fullName: "Page author" } },
         sitetags: { notime: ["event"], notag: ["posts"], aliases: { event: "events" }, icons: {} },
@@ -76,7 +77,10 @@ const prepareCards = async posts => {
     return { items, context, shortcodes };
 };
 
-test("Nunjucks prepares configured links and body reading time without leaking post data", async () => {
+test("Nunjucks prepares configured links and body reading time without leaking post data", async (t) => {
+    const originalLanguage = siteconfig.lang;
+    t.after(() => { siteconfig.lang = originalLanguage; });
+    siteconfig.lang = "en";
     const first = { url: "/one/", data: { title: "A & B", author: "author", tags: ["posts", "event"], decorations: {
         badges: [{ label: "Open" }], metrics: [{ label: "Capacity", value: 0, max: 30 }],
         actions: [{ label: "Go", href: "/target/" }, { label: "External", href: "https://other.example/" }, { label: "Button" }]
@@ -84,7 +88,7 @@ test("Nunjucks prepares configured links and body reading time without leaking p
     const original = structuredClone(first);
     const { items: [one, two], context, shortcodes } = await prepareCards([first, {
         url: "/two/", data: { title: "Second",
-            postAttachments: [{ name: "An attachment.txt", path: "/file.txt" }],
+            attachments: ["/An attachment.txt"],
             postUpdates: [{ data: { title: "An update" }, date: new Date("2026-01-01"), templateContent: "<p>" + "word ".repeat(500) + "</p>" }]
         }, templateContent: "<p>Two words.</p>"
     }]);
@@ -111,4 +115,22 @@ test("Nunjucks prepares configured links and body reading time without leaking p
     assert.match(html, /href="https:\/\/other.example\/" target="_blank" rel="noopener"/);
     assert.match(html, /<button\b[^>]*><span>Button<\/span><\/button>/);
     assert.match(shortcodes.postProperties.call({ ctx: context }, one), /Posts by Page author/);
+});
+
+test("image-only posts prepare zero-word cards with properties shown or hidden", async (t) => {
+    const originalLanguage = siteconfig.lang;
+    t.after(() => { siteconfig.lang = originalLanguage; });
+    siteconfig.lang = "en";
+    for (const postproperties of [true, false]) {
+        const { items: [card], context, shortcodes } = await prepareCards([{
+            url: "/image/",
+            data: { tags: ["posts"] },
+            templateContent: '<div><img src="/image.png" alt="An image"></div>'
+        }], { postproperties });
+        assert.equal(card.properties.readingTime.wordsLabel, "0 words");
+        assert.equal(card.properties.readingTime.label, "0 minutes");
+        const rendered = shortcodes.postCard(card, context);
+        if (postproperties) assert.match(rendered, /0 words/);
+        else assert.doesNotMatch(rendered, /0 words/);
+    }
 });

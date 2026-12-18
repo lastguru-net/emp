@@ -171,7 +171,7 @@ test("opt-in CMS renders through the site layout without adding public collectio
     t.after(() => rm(fixture, { recursive: true, force: true }));
     for (const dir of ["_11ty", "extensions/plugins", "extensions/authentication", "content/_data", "content/_includes"]) await mkdir(join(fixture, dir), { recursive: true });
     await cp(new URL("../extensions/plugins/sveltia-cms", import.meta.url), join(fixture, "extensions/plugins/sveltia-cms"), { recursive: true });
-    for (const method of ["github", "gitlab"]) await cp(new URL(`../extensions/authentication/${method}`, import.meta.url), join(fixture, `extensions/authentication/${method}`), { recursive: true });
+    await cp(new URL("../extensions/authentication", import.meta.url), join(fixture, "extensions/authentication"), { recursive: true });
     for (const name of ["plugins", "authentication", "config"]) await cp(new URL(`../_11ty/${name}.js`, import.meta.url), join(fixture, `_11ty/${name}.js`));
     const write = (name, body) => writeFile(join(fixture, name), body);
     await write("package.json", '{"type":"module"}');

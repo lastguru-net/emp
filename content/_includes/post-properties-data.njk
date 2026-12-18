@@ -16,7 +16,7 @@
 {% for action in data.decorations.actions %}
     {% set _ = actions.push(action | postAction) %}
 {% endfor %}
-{% set words = (post.templateContent | default("") | striptags | wordcount) if not notime else 0 %}
+{% set words = ((post.templateContent | default("") | striptags | wordcount) or 0) if not notime else 0 %}
 {% set properties = {
     date: (post.date | readableDate) if post.date else "",
     author: {

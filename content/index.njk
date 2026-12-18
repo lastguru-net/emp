@@ -1,12 +1,15 @@
 ---
 layout: base.njk
 sitemapPriority: 1
+eleventyImport:
+    collections: [postUpdates]
 isIndexPage: true
 pagination:
     data: collections.empPosts
     reverse: false
 eleventyComputed:
-    date: "{% if pagination.items | length %}{{ pagination.items | latestModifiedDate | isoDateTime }}{% endif %}"
+    # Read the update collection before reading effective dates from other pages.
+    updated: "{% set updates = collections.postUpdates %}{% if pagination.items | length %}{{ pagination.items | latestModifiedDate | isoDateTime }}{% endif %}"
 ---
 {% if siteelements.header %}{% set siteheader = true %}{% endif %}
 {% set posts = pagination.items %}
@@ -14,7 +17,7 @@ eleventyComputed:
 {% if siteelements.features.index == "singlepost" %}
 <div class="{% if siteelements.features.base != "primitive" %}content {% endif %}post">
     {% set cp = collections.all | getCollectionItem(posts[0]) %}{{ cp.templateContent | safe }}
-    {% set postAttachments = cp.data.postAttachments %}
+    {% set attachments = cp.data.attachments %}
     {% set postUpdates = cp.data.postUpdates %}
     {% include "post-additions.njk" %}
 </div>

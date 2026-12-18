@@ -3,13 +3,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createRequire } from "node:module";
 import test from "node:test";
 import MiniSearch from "minisearch";
 import siteconfig from "../content/_data/siteconfig.js";
 
-const cli = createRequire(import.meta.url).resolve("@11ty/eleventy/cli");
-const plugin = new URL("../_11ty/post-additions.js", import.meta.url).href;
+const cli = path.join(import.meta.dirname, "../node_modules/@11ty/eleventy/cmd.cjs");
+const postData = new URL("../content/posts/posts.11tydata.js", import.meta.url).href;
 const template = new URL("../content/_includes/post-additions.njk", import.meta.url);
 const dates = new URL("../_11ty/dates.js", import.meta.url).href;
 const consumerPlugins = ["filters", "collections", "excerpt", "search-index", "minify"];
@@ -24,12 +23,10 @@ test("local attachments render through Nunjucks after sharing and work with depl
     const read = name => readFileSync(path.join(root, "_site", name), "utf8");
     const files = ["/assets/files/ārējais & \"dokuments\"#1%.txt", "/images/sample.png"];
     try {
-        write("eleventy.config.mjs", `import additions from ${JSON.stringify(plugin)};
-import dates from ${JSON.stringify(dates)};
+        write("eleventy.config.mjs", `import dates from ${JSON.stringify(dates)};
 ${consumerPlugins.map((name, index) => `import plugin${index} from ${JSON.stringify(new URL(`../_11ty/${name}.js`, import.meta.url).href)};`).join("\n")}
 export default config => {
     config.addPlugin(dates);
-    config.addPlugin(additions);
     ${consumerPlugins.map((_, index) => `config.addPlugin(plugin${index});`).join("\n    ")}
     config.addDataExtension("json5", JSON.parse);
     config.addShortcode("imageTransformAbsoluteUrl", () => "https://example.test/image.png");
@@ -44,6 +41,7 @@ export default config => {
             en: { post_attachments: "Attachments", post_updates: "Updates" },
             lv: { post_attachments: "Pielikumi", post_updates: "Jaunumi" }
         }));
+        write("content/posts/posts.11tydata.mjs", `export { default } from ${JSON.stringify(postData)};`);
         write("content/posts/posts.json", JSON.stringify({ layout: "post.njk", tags: ["posts"], permalink: "/{{ title }}/" }));
         write("content/_includes/base.njk", "<body>{{ content | safe }}</body>");
         write("content/_includes/post.njk", readFileSync(new URL("../content/_includes/post.njk", import.meta.url), "utf8"));

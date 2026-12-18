@@ -149,6 +149,48 @@ The same markup rendered as raw HTML:
   <p>This content is rendered directly from HTML.</p>
 </details>
 
+## Form fields
+
+Put an ordered JSON list between standalone, unindented `:::emp-form` and `:::` lines. Each control needs a type and a name unique in the block. Omit `label` to display the field name or, for a radio or dropdown option, its value. Set `label` when you want different wording. For example:
+
+```markdown
+:::emp-form
+[
+  {"type":"text", "name":"nickname", "label":"Display name", "required":true, "maxlength":40},
+  {"type":"email", "name":"email", "label":"Email", "placeholder":"you@example.org"},
+  {"type":"textarea", "name":"bio", "label":"About you", "maxlength":280},
+  {"type":"checkbox", "name":"updates", "label":"Email me updates", "default":true},
+  {"type":"radio", "name":"visibility", "label":"Visibility", "options":[{"value":"private","label":"Only me"},{"value":"public","label":"Everyone"}], "default":"private"},
+  {"type":"select", "name":"language", "label":"Language", "options":[{"value":"en","label":"English"},{"value":"lv","label":"Latviešu"}], "default":"lv", "readOnly":true}
+]
+:::
+```
+
+Use `required` for mandatory fields and `readOnly` to lock a value. Defaults are optional even for required, read-only fields: JavaScript can supply their values later. After assigning a text control's value, dispatch an `input` event to refresh its counter. Text, email and textarea accept a string default, placeholder and character limit; the count uses the browser's native UTF-16 length, so some emoji count as two. Without a default, text is empty, checkboxes are unchecked, and choices start unselected. These controls neither submit nor save data.
+
+### Buttons
+
+To show plain text between controls, add a note such as `{"type":"note","text":"Changes are not saved in this demo."}`. Notes need no name and do not interpret HTML or Markdown.
+
+Add buttons anywhere in the same array. Consecutive buttons share a row and wrap when space is tight; a note or another control starts a new row. Each button has its own name and an optional label. The default color is `neutral`; `primary`, `success`, and `warning` use the same palette as post decorations.
+
+```json
+{"type":"button", "name":"preview", "label":"Preview bio", "variant":"primary"}
+```
+
+Buttons never submit or reset the form by themselves. To run a function, attach a click listener in the page's [JavaScript module](/getting-started/#page-specific-javascript). For example, with a button named `preview` and a textarea named `bio`:
+
+```js
+function previewBio(event) {
+    const form = event.currentTarget.closest(".emp-form");
+    window.alert(form.querySelector('[name="bio"]').value);
+}
+
+for (const button of document.querySelectorAll('.emp-form button[name="preview"]')) {
+    button.addEventListener("click", previewBio);
+}
+```
+
 ## Images
 
 ### Default

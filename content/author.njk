@@ -1,16 +1,21 @@
 ---
 layout: base.njk
 sitemapPriority: 1
+eleventyImport:
+    collections: [postUpdates]
 permalink: "{{ siteconfig.pagination.authorLinkPrefix }}{{ tag.tagName | empSlugify }}/{% if tag.pageNumber %}{{ tag.pageNumber }}/{% endif %}"
 pagination:
     data: collections.authorPagination
     size: 1
     alias: tag
+    addAllPagesToCollections: true
 eleventyComputed:
     title: "{% if siteauthors[tag.tagName] %}{{ siteauthors[tag.tagName].fullName }}{% else %}{{ tag.tagName }}{% endif %}"
     author: "{{ tag.tagName }}"
+    thumbnail: "{{ siteauthors[tag.tagName].photo }}"
     excerpt: "{% if siteauthors[tag.tagName] %}{{ siteauthors[tag.tagName].bio }}{% else %}{{ sitestrings[siteconfig.lang].posts_by }} {{ tag.tagName }}{% endif %}"
-    date: "{% if tag.items | length %}{{ tag.items | latestModifiedDate | isoDateTime }}{% endif %}"
+    # Read the update collection before reading effective dates from other pages.
+    updated: "{% set updates = collections.postUpdates %}{% if tag.items | length %}{{ tag.items | latestModifiedDate | isoDateTime }}{% endif %}"
 tags: authorcard
 ---
 

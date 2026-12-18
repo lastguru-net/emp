@@ -1,6 +1,8 @@
 ---
 layout: base.njk
 sitemapPriority: 1
+eleventyImport:
+    collections: [postUpdates]
 permalink: "{{ siteconfig.pagination.tagLinkPrefix }}{{ tag.tagName | empSlugify }}/{% if tag.pageNumber %}{{ tag.pageNumber }}/{% endif %}"
 pagination:
     data: collections.tagPagination
@@ -9,7 +11,8 @@ pagination:
 eleventyComputed:
     title: "{% if sitestrings[siteconfig.lang][tag.tagName] %}{{ sitestrings[siteconfig.lang][tag.tagName] | capitalize }}{% else %}{{ tag.tagName | capitalize }}{% endif %}"
     excerpt: "{{ sitestrings[siteconfig.lang].posts_tagged }} {% if sitestrings[siteconfig.lang][tag.tagName] %}{{ sitestrings[siteconfig.lang][tag.tagName] | capitalize }}{% else %}{{ tag.tagName | capitalize }}{% endif %}"
-    date: "{% if tag.items | length %}{{ tag.items | latestModifiedDate | isoDateTime }}{% endif %}"
+    # Read the update collection before reading effective dates from other pages.
+    updated: "{% set updates = collections.postUpdates %}{% if tag.items | length %}{{ tag.items | latestModifiedDate | isoDateTime }}{% endif %}"
 ---
 
 {% set posts = tag.items %}

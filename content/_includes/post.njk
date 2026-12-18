@@ -2,6 +2,7 @@
 layout: base.njk
 ---
 
+{% set sharingMode = sharer | default(siteelements.features.sharer) %}
 <div class="content post">
     <h1>{{ title }}</h1>
     {% if siteelements.features.postproperties %}
@@ -16,21 +17,21 @@ layout: base.njk
     {% if siteelements.features.postproperties and siteelements.features.postproperties != "above" %}
         {% include "postproperties.njk" %}
     {% endif %}
-    {% if siteelements.features.sharer == "above" or siteelements.features.sharer == "both" %}
+    {% if sharingMode == "above" or sharingMode == "both" %}
         {% set sharerPosition = "above" %}
         {% include "social.njk" %}
     {% endif %}
     <div class="incontent{% if siteelements.features.initialLetter %} initial-letter{% endif %}">
         {{ content | safe }}
     </div>
-    {% if siteelements.features.sharer == true or siteelements.features.sharer == "below" or siteelements.features.sharer == "both" %}
+    {% if sharingMode == true or sharingMode == "below" or sharingMode == "both" %}
         {% set sharerPosition = "below" %}
         {% include "social.njk" %}
     {% endif %}
-    {% if siteelements.features.prevnext or postAttachments | length or postUpdates | length %}
+    {% if siteelements.features.prevnext or attachments | length or postUpdates | length %}
     <div class="postbreak"></div>
     {% endif %}
-    {% if postAttachments | length or postUpdates | length %}
+    {% if attachments | length or postUpdates | length %}
     <div class="incontent">{% include "post-additions.njk" %}</div>
     {% endif %}
     {% if siteelements.features.prevnext %}

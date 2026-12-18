@@ -1,0 +1,71 @@
+/* Shared action styling and badge/button color variants. */
+
+.postbadge,
+.postdecorations .postaction,
+.emp-form-button,
+.postdecorations .postaction:hover,
+.emp-form-button:hover {
+    @apply inline-flex items-center justify-center gap-2;
+    @apply max-w-full rounded-sm border border-transparent;
+    @apply bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100;
+    @apply whitespace-normal break-words;
+}
+
+.postdecorations .postaction,
+.emp-form-button {
+    @apply px-3 py-2;
+    @apply text-center no-underline;
+}
+
+.postdecorations .postaction {
+    @apply font-semibold;
+}
+
+.postdecorations [data-variant="primary"],
+.emp-form [data-variant="primary"],
+.postdecorations [data-variant="primary"]:hover,
+.emp-form [data-variant="primary"]:hover {
+    @apply bg-accent text-white dark:bg-accent dark:text-white;
+}
+
+.postdecorations [data-variant="success"],
+.emp-form [data-variant="success"],
+.postdecorations [data-variant="success"]:hover,
+.emp-form [data-variant="success"]:hover {
+    @apply bg-emerald-100 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100;
+}
+
+.postdecorations [data-variant="warning"],
+.emp-form [data-variant="warning"],
+.postdecorations [data-variant="warning"]:hover,
+.emp-form [data-variant="warning"]:hover {
+    @apply bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100;
+}
+
+.postdecorations .postaction:not(:disabled),
+.emp-form-button:not(:disabled) {
+    @apply cursor-pointer;
+}
+
+.postdecorations .postaction:not(:disabled):hover,
+.emp-form-button:not(:disabled):hover {
+    @apply border-current;
+}
+
+.postdecorations .postaction:focus-visible,
+.emp-form-button:focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+}
+
+.postdecorations .postaction:disabled,
+.emp-form-button:disabled {
+    @apply cursor-not-allowed border-dashed border-current;
+}
+
+.emp-form-actions {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.emp-form-button {
+    @apply font-bold;
+}

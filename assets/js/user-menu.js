@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const title = document.getElementById("user-menu-title");
     const signIn = document.getElementById("user-menu-sign-in");
     const signOut = document.getElementById("user-menu-sign-out");
+    const profile = document.getElementById("user-menu-profile");
     const cms = document.getElementById("user-menu-cms");
     const status = document.getElementById("user-menu-status");
     const dialog = document.getElementById("user-menu-dialog");
@@ -16,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
         label.textContent = title.textContent = user?.name || signedOutLabel;
         signIn.hidden = Boolean(user);
         signOut.hidden = !user;
+        if (profile) profile.hidden = !user;
         if (cms) cms.hidden = !user;
     };
 

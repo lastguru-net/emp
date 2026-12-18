@@ -42,4 +42,12 @@
 {% if siteelements.features.js %}
 <script defer src="{{ '/assets/js/min.js' | addDirHash | url }}" type="module"></script>
 {% endif %}
+{% if script %}<script defer src="{{ script | addHash | url }}" type="module"></script>{% endif %}
+{% if execute %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    {{ execute | safe }}
+}, { once: true });
+</script>
+{% endif %}
 {% pluginsHead %}

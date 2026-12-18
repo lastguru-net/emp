@@ -2,6 +2,35 @@
 
 Notable changes to Eleventy Markdown Prime. Released versions link to the [public release notes](https://github.com/lastguru-net/emp/releases); dates are publication dates in UTC.
 
+## [7.2.1](https://github.com/lastguru-net/emp/releases/tag/v7.2.1) - 2026-12-18
+
+Version 7.2.1 adds Markdown form controls and page-specific JavaScript, and lets GitHub and GitLab sign-in finish in another tab.
+
+### Breaking changes
+
+- GitHub sign-in now requires browser support for Web Locks, as GitLab already did. Restart any GitHub or GitLab sign-in that was in progress during the upgrade.
+- Check tag and author URLs containing uppercase umlauts or ligatures. With Slugify 4.0.1, the tag `MÜNCHEN` now generates `/muenchen/` instead of `/m-ue-nchen/`. Redirect affected URLs before deploying.
+- In custom templates, replace `postAttachments` objects with the original `attachments` path strings (see `post-additions.njk`). Nested updates now use `content/posts/posts.11tydata.js` instead of the `_11ty/post-additions.js` plugin. Read the computed modification date of index, tag and author pages from `updated` instead of `date`.
+
+### Added
+
+- [Markdown form fields](https://emp-starter.lastguru.dev/text-and-typography/#form-fields) with `:::emp-form`: text, email, textarea, checkbox, radio and select controls, character counters, notes and buttons. Controls do not submit or save data on their own.
+- A **Profile** link for signed-in users. The starter's `/profile/` page is a public form demo, not an account editor. If your site already uses that URL, adapt or replace `content/utils/profile.md`.
+- [Page-specific JavaScript](https://emp-starter.lastguru.dev/getting-started/#page-specific-javascript) for pages and posts. Use `script` to load a local ES module with a source-file hash, and `execute` to run trusted statements once on `DOMContentLoaded`.
+- A `sharer` frontmatter override for pages and posts. Use `above`, `below`, `both` or `false` independently of the site-wide setting.
+
+### Changed
+
+- GitHub and GitLab each allow one pending sign-in per site origin across tabs in the same browser profile. A new sign-in replaces the previous attempt, each callback can be used only once, and signing out cancels pending logins across tabs.
+- Custom translations can use `authorcard`, `profile_title` and `form_choose_option` for the author directory, profile and dropdown prompt.
+- Updated Eleventy from 4.0.0-alpha.10 to 4.0.0-alpha.13, Markdown-it to 15.1.0 and Tailwind CSS to 4.3.5.
+
+### Fixed
+
+- List each author once in the author directory, linking to their first archive page even when their posts span multiple pages. Show author photos as thumbnails and localize the directory heading.
+- Treat image-only posts as zero words instead of failing the build when preparing post cards.
+- Apply content wrapper spacing only to `div.content`, not other elements with the same class.
+
 ## [7.2.0](https://github.com/lastguru-net/emp/releases/tag/v7.2.0) - 2026-10-27
 
 Version 7.2 introduces a built-in optional CMS, and improves the authentication flow.

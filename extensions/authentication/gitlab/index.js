@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { renderOAuthBrowser } from "../oauth.js";
 
 export const defaultScopes = "api";
 
@@ -9,6 +9,6 @@ export default {
             scopes: options.scopes === undefined ? defaultScopes : options.scopes,
             redirectUri: new URL(siteUrl).href,
         };
-        return `const authenticationOptions = ${JSON.stringify(options)};\n${readFileSync(new URL("./browser.js", import.meta.url), "utf8")}`;
+        return renderOAuthBrowser(options, new URL("./browser.js", import.meta.url));
     },
 };

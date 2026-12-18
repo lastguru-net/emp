@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { renderOAuthBrowser } from "../oauth.js";
 
 export const defaultScopes = ["repo", "user"];
 
@@ -10,7 +10,7 @@ export default {
             redirectUri: new URL(siteUrl).href,
             exchangeUrl: new URL("api/auth/github/exchange", siteUrl).href,
         };
-        return `const authenticationOptions = ${JSON.stringify(options)};\n${readFileSync(new URL("./browser.js", import.meta.url), "utf8")}`;
+        return renderOAuthBrowser(options, new URL("./browser.js", import.meta.url));
     },
 
     cloudflare(base, { authentication, url }, output) {

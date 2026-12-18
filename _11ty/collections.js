@@ -95,9 +95,10 @@ const buildPages = (groupItems, groupName, linkPrefix) => {
 };
 
 const tagPagination = (collection) => {
-    // Collect unique tags (ignoring hidden items)
+    // Index and tag archives list other entries. Author cards, however, supply
+    // the authorcard tag and must remain eligible for its archive.
     const tagSet = new Set();
-    collection.getAllSorted().forEach((item) => {
+    collection.getFilteredByGlob("!content/{index,tag}.njk").forEach((item) => {
         if (!isHidden(item) && ("tags" in item.data)) {
             for (const tag of getTags(item)) tagSet.add(tag);
         }
@@ -107,7 +108,9 @@ const tagPagination = (collection) => {
     const tagMap = [];
     for (const tagName of tagSet) {
         const tagItems = pinnedFirstNewestFirst(
-            collection.getFilteredByTag(tagName).filter((item) => !isHidden(item))
+            collection.getFilteredByTag(tagName).filter(item => !isHidden(item) &&
+                // One directory entry per author, linking to their first archive page.
+                (tagName !== "authorcard" || item.data.tag?.pageNumber === 0))
         );
         tagMap.push(...buildPages(tagItems, tagName, tagLinkPrefix));
     }
@@ -118,8 +121,9 @@ const tagPagination = (collection) => {
 // Author pagination (same structure as tag pagination)
 
 const authorPagination = (collection) => {
+    // An author archive describes its author; it is not one of their works.
     const authors = Map.groupBy(
-        collection.getAllSorted().filter(item => !isHidden(item) && item.data.author),
+        collection.getFilteredByGlob("!content/{index,tag,author}.njk").filter(item => !isHidden(item) && item.data.author),
         item => item.data.author
     );
     return [...authors].flatMap(([author, items]) =>

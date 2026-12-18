@@ -16,7 +16,7 @@ decorations:
       variant: warning
   metrics:
     - label: "Participants"
-      value: 24
+      value: 25
       max: 30
       progress: true
   actions:

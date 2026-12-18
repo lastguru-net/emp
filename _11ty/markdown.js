@@ -9,6 +9,7 @@ import markdownItSup from "markdown-it-sup";
 import markdownItTasklists from "markdown-it-task-lists";
 import siteconfig from "../content/_data/siteconfig.js";
 import codeBlockHeaders from "./code-block-headers.js";
+import markdownForms from "./markdown-forms.js";
 import { loadConfig } from "./config.js";
 
 export const createMarkdownLibrary = async (urlFilter = (url) => url) => {
@@ -28,6 +29,7 @@ export const createMarkdownLibrary = async (urlFilter = (url) => url) => {
         .use(markdownItSub)
         .use(markdownItSup)
         .use(markdownItTasklists)
+        .use(markdownForms, sitestrings[siteconfig.lang])
         .use(codeBlockHeaders, {
             copyIcon: inlinesvg.copy,
             strings: sitestrings[siteconfig.lang]

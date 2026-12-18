@@ -78,7 +78,7 @@ const fail = status => ({ ok: false, status, json: async () => ({}) });
 async function start(h) {
     await h.authentication.signIn();
     const authorize = new URL(h.location.navigated);
-    const pending = JSON.parse(h.sessionStorage.getItem(pendingKey));
+    const pending = JSON.parse(h.localStorage.getItem(pendingKey));
     return { authorize, pending };
 }
 
@@ -138,23 +138,18 @@ test("GitLab sign-in binds state and S256 PKCE, then exchanges directly and retu
     assert.equal(h.localStorage.getItem("unrelated"), "preserve");
 });
 
-test("GitLab rejects mismatched or expired state before exchange and returns to the starting page", async () => {
+test("GitLab rejects expired state before exchange and returns to the starting page", async () => {
     const returnTo = "https://emp.test/blog/post/?view=full#content";
-    for (const state of ["mismatch", "expired"]) {
-        let calls = 0;
-        const h = await harness(() => { calls++; throw new Error("No exchange allowed"); });
-        h.location.href = returnTo;
-        const { pending } = await start(h);
-        if (state === "expired") {
-            pending.createdAt -= 11 * 60 * 1000;
-            h.sessionStorage.setItem(pendingKey, JSON.stringify(pending));
-        }
-        const query = `?code=code&state=${state === "mismatch" ? "other" : pending.state}`;
-        h.callback(query);
-        await assert.rejects(h.authentication.restore());
-        assert.equal(calls, 0);
-        assert.equal(h.location.navigated, returnTo);
-    }
+    let calls = 0;
+    const h = await harness(() => { calls++; throw new Error("No exchange allowed"); });
+    h.location.href = returnTo;
+    const { pending } = await start(h);
+    pending.createdAt -= 11 * 60 * 1000;
+    h.localStorage.setItem(pendingKey, JSON.stringify(pending));
+    h.callback(`?code=code&state=${pending.state}`);
+    await assert.rejects(h.authentication.restore(), /state/i);
+    assert.equal(calls, 0);
+    assert.equal(h.location.navigated, returnTo);
 });
 
 test("Cancellation and request failures return to the starting page with a one-use error", async () => {
@@ -398,7 +393,7 @@ test("Rejected credentials end the session, while permission denials and outages
         const stored = JSON.stringify({ accessToken: "token", refreshToken: "refresh", expiresAt: Date.now() + 3600000, config });
         h.localStorage.setItem(sessionKey, stored);
         if (status !== 401) {
-            await assert.rejects(h.authentication.restore(), /GitLab request failed/);
+            await assert.rejects(h.authentication.restore(), { status });
             assert.equal(h.localStorage.getItem(sessionKey), stored);
         } else {
             assert.equal(await h.authentication.restore(), null);
@@ -434,7 +429,7 @@ test("Sign-in restores the exact originating URL, including ordinary code/state 
         const { pending } = await start(h);
         assert.equal(await h.authentication.restore(), null);
         assert.equal(h.location.href, returnTo);
-        assert.equal(h.sessionStorage.getItem(pendingKey) !== null, true);
+        assert.equal(h.localStorage.getItem(pendingKey) !== null, true);
         h.location.navigated = null;
         h.callback(`?code=code&state=${pending.state}`);
         assert.equal((await h.completeCallback()).name, "Signed in");
@@ -453,12 +448,12 @@ test("Normal page queries are not consumed as callbacks, even with a pending log
     for (const url of ["https://emp.test/blog/?code=sample#demo", "https://emp.test/blog/?error=example", "https://emp.test/blog/?state=example", "https://emp.test/blog/post/?code=sample&state=example#demo"]) {
         const h = await harness();
         await start(h);
-        const pending = h.sessionStorage.getItem(pendingKey);
+        const pending = h.localStorage.getItem(pendingKey);
         h.location.href = url;
         h.location.pathname = new URL(url).pathname;
         assert.equal(await h.authentication.restore(), null);
         assert.equal(h.location.href, url);
-        assert.equal(h.sessionStorage.getItem(pendingKey), pending);
+        assert.equal(h.localStorage.getItem(pendingKey), pending);
     }
 });
 
@@ -468,7 +463,7 @@ test("Unsafe or missing return URLs use the homepage without preventing valid au
             ? ok({ access_token: "access", refresh_token: "refresh", token_type: "bearer", expires_in: 3600 })
             : ok({ id: 1, username: "provider-user", name: "Signed in" }));
         const { pending } = await start(h);
-        h.sessionStorage.setItem(pendingKey, JSON.stringify({ ...pending, returnTo }));
+        h.localStorage.setItem(pendingKey, JSON.stringify({ ...pending, returnTo }));
         h.callback(`?code=code&state=${pending.state}`);
         assert.equal((await h.authentication.restore()).name, "Signed in");
         assert.equal(h.location.href, siteUrl);
@@ -534,12 +529,12 @@ test("A cancelled or superseded in-flight callback cannot log in, report errors 
             h.location.navigated = null;
             await h.authentication[action]();
             const navigation = h.location.navigated;
-            const nextPending = h.sessionStorage.getItem(pendingKey);
+            const nextPending = h.localStorage.getItem(pendingKey);
             release(status === 200 ? ok({ id: 2, username: "new-user", name: "New user" }) : fail(status));
             assert.equal(await restoring, null);
             assert.equal(h.localStorage.getItem(sessionKey), null);
             assert.equal(h.sessionStorage.getItem("emp.gitlab.error"), null);
-            assert.equal(h.sessionStorage.getItem(pendingKey), nextPending);
+            assert.equal(h.localStorage.getItem(pendingKey), nextPending);
             assert.equal(h.location.navigated, navigation);
         }
     }

@@ -39,7 +39,7 @@ async function browser(method, returnTo = site + "post/?code=ordinary&state=ordi
         },
         async callback() {
             await h.auth.signIn();
-            const pending = JSON.parse(sessionStorage.getItem(pendingKey));
+            const pending = JSON.parse(localStorage.getItem(pendingKey));
             location.href = site + "?code=oauth-code&state=" + pending.state;
             return h.auth.restore();
         },

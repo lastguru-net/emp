@@ -95,10 +95,13 @@ async function browser(method = "gitlab", { shared = sharedBrowser(), respond = 
         : [rendered.clientId, rendered.redirectUri, rendered.exchangeUrl, scope]);
     return {
         auth: context.selected.authentication, store: context.selected.cmsSession, calls, shared,
-        async callback() {
+        async start() {
             location.assign = () => {};
             await this.auth.signIn();
-            const pending = JSON.parse(context.sessionStorage.getItem(`emp.${method}.pending`));
+            return JSON.parse(context.localStorage.getItem(`emp.${method}.pending`));
+        },
+        async callback() {
+            const pending = await this.start();
             location.href = `${siteUrl}?code=code&state=${pending.state}`;
             return this.auth.restore();
         },
@@ -419,8 +422,8 @@ test("unbound stock cache cannot authorize migration from a stale EMP credential
     assert.equal(h.cached().token, "unbound");
 });
 
-test("pending first-login writes cannot commit after logout or a superseding sign-in", async () => {
-    for (const method of ["github", "gitlab"]) for (const action of ["signOut", "signIn"]) {
+test("pending first-login writes cannot commit after same/cross-tab logout or a superseding sign-in", async () => {
+    for (const method of ["github", "gitlab"]) for (const action of ["signOut", "signIn"]) for (const anotherTab of [false, true]) {
         const shared = sharedBrowser();
         const request = shared.navigator.locks.request.bind(shared.navigator.locks);
         let entered, release;
@@ -436,8 +439,13 @@ test("pending first-login writes cannot commit after logout or a superseding sig
         }) });
         const login = h.callback();
         await waiting;
-        await h.auth[action]();
+        let superseding;
+        if (anotherTab) {
+            const other = await browser(method, { shared });
+            superseding = action === "signIn" ? other.start() : other.auth.signOut();
+        } else superseding = h.auth[action]();
         release();
+        await superseding;
         assert.equal(await login, null);
         assert.equal(h.auth.cached(), null);
         assert.equal(h.cached(), null);
@@ -510,5 +518,38 @@ test("logout supersedes a pending failed-identity display write without stale er
         assert.equal(await restoring, null);
         assert.equal(h.auth.cached(), null);
         assert.equal(h.cached()?.token, undefined);
+    }
+});
+
+// A failed callback's deferred display update must not mutate the still-valid
+// CMS session after another tab has started a newer login.
+test("a superseded callback cannot clear CMS display through a delayed adapter write", async () => {
+    for (const method of ["github", "gitlab"]) {
+        let failed = false;
+        const shared = sharedBrowser();
+        const h = await browser(method, { shared, respond: () => failed ? fail(503) : ok(profile) });
+        h.seed();
+        await h.auth.restore();
+        const before = h.metadata();
+        const request = shared.navigator.locks.request.bind(shared.navigator.locks);
+        let entered, release;
+        const waiting = new Promise(resolve => { entered = resolve; });
+        const grant = new Promise(resolve => { release = resolve; });
+        shared.navigator.locks.request = (name, options, callback) => {
+            if (name !== "emp.cms.active") return request(name, options, callback);
+            entered();
+            return grant.then(() => request(name, options, callback));
+        };
+        failed = true;
+        const callback = h.callback();
+        await waiting;
+        const other = await browser(method, { shared });
+        const starting = other.start();
+        release();
+        await starting;
+        assert.equal(await callback, null);
+        assert.deepEqual(h.metadata(), before);
+        assert.deepEqual(plain(h.auth.cached()), user);
+        assert.equal(h.auth.error, false);
     }
 });

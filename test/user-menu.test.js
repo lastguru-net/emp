@@ -41,6 +41,8 @@ test("user popup obeys privacy placement and uses localized labels and configure
         const dialog = await env.render("user-menu.njk", values);
         assert.match(dialog, /<dialog\b[^>]*id="user-menu-dialog"/);
         assert.match(dialog, /id="user-menu-sign-in"/);
+        assert.match(dialog, /id="user-menu-profile"[^>]+href="\/blog\/profile\/"[^>]*hidden/);
+        assert(dialog.includes(values.sitestrings[lang].profile_title));
         assert.equal(dialog.includes("/blog/custom-policy/"), privacyPolicy === "sidebar");
         assert.equal(dialog.includes("Configured policy"), privacyPolicy === "sidebar");
         assert.match(dialog, lang === "en" ? /Sign in/ : /Pierakst/);

@@ -1,6 +1,6 @@
 /* Content area */
 
-.content {
+div.content {
     @apply mx-8 my-4 lg:mx-24;
     @apply tracking-wider leading-relaxed;
 }
@@ -86,17 +86,72 @@
     @apply pl-5;
 }
 
-.content input.task-list-item-checkbox {
+.content input.task-list-item-checkbox,
+.emp-form input[type=checkbox],
+.emp-form input[type=radio] {
     @apply appearance-none inline-grid place-content-center;
     @apply h-4 w-4;
-    @apply bg-rightarea-altbg dark:bg-rightarea-altbg-dark checked:bg-accent;
-    @apply border-2 border-accent rounded-sm;
-    @apply before:text-rightarea-altbg before:dark:text-rightarea-altbg-dark before:-mb-0.5;
+    @apply bg-rightarea-altbg dark:bg-rightarea-altbg-dark;
+    @apply border-2 border-accent;
+}
+
+.content input.task-list-item-checkbox,
+.emp-form input[type=checkbox] {
+    @apply rounded-sm checked:bg-accent;
+    @apply before:text-white before:-mb-0.5;
     @apply before:content-['\00a0'] checked:before:content-['\2713'];
 }
 
 .content dt {
     @apply font-bold;
+}
+
+/* Markdown form fields retain native control and keyboard behavior. */
+.emp-form {
+    @apply grid gap-4 my-4;
+}
+
+.emp-form :is(input[type=text], input[type=email], textarea, select) {
+    @apply block w-full mt-1 px-3 py-2;
+    @apply border border-border dark:border-border-dark rounded-md;
+    @apply bg-rightarea-bg dark:bg-rightarea-bg-dark;
+    @apply text-rightarea-title dark:text-rightarea-title-dark;
+}
+
+.emp-form input[type=radio] {
+    @apply rounded-full align-middle dark:checked:bg-rightarea-altbg;
+    @apply checked:before:size-2 checked:before:rounded-full checked:before:bg-accent checked:before:content-[''];
+}
+
+.emp-form input[type=checkbox],
+.emp-form input[type=radio] {
+    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    @apply disabled:opacity-60;
+}
+
+/* Let the system draw the check and dot in forced-color themes. */
+@media (forced-colors: active) {
+    .content input.task-list-item-checkbox,
+    .emp-form input[type=checkbox],
+    .emp-form input[type=radio] {
+        appearance: auto;
+    }
+
+    .content input.task-list-item-checkbox::before,
+    .emp-form input[type=checkbox]::before,
+    .emp-form input[type=radio]::before {
+        display: none;
+    }
+}
+
+.emp-form input,
+.emp-form textarea {
+    @apply placeholder:text-rightarea-subtext dark:placeholder:text-rightarea-subtext-dark;
+}
+
+.emp-form small {
+    @apply block text-right text-sm tabular-nums;
+    @apply text-rightarea-subtext dark:text-rightarea-subtext-dark;
 }
 
 .content dd {

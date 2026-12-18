@@ -66,7 +66,7 @@ async function browser(method, extra = {}) {
     h.auth = context.auth;
     h.callback = async () => {
         await h.auth.signIn();
-        const { state } = JSON.parse(sessionStorage.getItem("emp." + method + ".pending"));
+        const { state } = JSON.parse(localStorage.getItem("emp." + method + ".pending"));
         location.href = site + "?code=code&state=" + state;
         return h.auth.restore();
     };

@@ -31,8 +31,8 @@ const resolvePath = (urlPath) => {
 };
 
 // Single-file content hash for cache busting
-const calculateHash = async (absolutePath) => {
-    const realPath = resolvePath(absolutePath);
+const calculateHash = async (absolutePath, inputPath) => {
+    const realPath = inputPath ?? resolvePath(absolutePath);
     const content = await readFile(join(process.cwd(), realPath), "utf8");
     const { h64 } = await getHasher();
     return h64(content).toString(36);
@@ -95,15 +95,21 @@ const calculateDirHash = async (absolutePath) => {
     return h64(combined).toString(36);
 };
 
-const addHash = async (absolutePath) =>
-    absolutePath + "?hash=" + await getHash(absolutePath, () => calculateHash(absolutePath));
+const addHash = async (absolutePath, inputPath) =>
+    absolutePath + "?hash=" + await getHash(absolutePath, () => calculateHash(absolutePath, inputPath));
 const addDirHash = async (absolutePath) =>
     absolutePath + "?hash=" + await getHash(dirname(absolutePath), () => calculateDirHash(absolutePath));
 
 export default (eleventyConfig) => {
-    eleventyConfig.on("eleventy.before", () => hashes.clear());
+    let sources = {};
+    eleventyConfig.on("eleventy.before", () => {
+        hashes.clear();
+        sources = {};
+    });
+    // Generated URLs map to their producing template, not the rendered output.
+    eleventyConfig.on("eleventy.contentMap", ({ urlToInputPath }) => { sources = urlToInputPath; });
     eleventyConfig.addNunjucksAsyncFilter("addHash", (absolutePath, callback) => {
-        addHash(absolutePath).then((result) => callback(null, result)).catch(callback);
+        addHash(absolutePath, sources[absolutePath]?.inputPath).then((result) => callback(null, result)).catch(callback);
     });
     eleventyConfig.addNunjucksAsyncFilter("addDirHash", (absolutePath, callback) => {
         addDirHash(absolutePath).then((result) => callback(null, result)).catch(callback);

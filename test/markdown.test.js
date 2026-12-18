@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { HtmlBasePlugin } from "@11ty/eleventy";
 import { createMarkdownLibrary } from "../_11ty/markdown.js";
+import siteconfig from "../content/_data/siteconfig.js";
 
 const markdown = await createMarkdownLibrary();
 const render = (source) => markdown.render(source);
@@ -159,7 +160,11 @@ test("task lists distinguish checked, unchecked, and ordinary items", () => {
     assert.match(html, /<li>\s*<p>Ordinary<\/p>\s*<\/li>/);
 });
 
-test("code-block headers include filenames and language labels", () => {
+test("code-block headers include filenames and language labels", async (t) => {
+    const originalLanguage = siteconfig.lang;
+    t.after(() => { siteconfig.lang = originalLanguage; });
+    siteconfig.lang = "en";
+    const markdown = await createMarkdownLibrary();
     const source = `
 \`inline\`
 
@@ -171,7 +176,7 @@ const result = 1 < 2;
 plain text
 \`\`\`
 `;
-    const html = render(source);
+    const html = markdown.render(source);
 
     assert.match(html, /<p><code>inline<\/code><\/p>/);
     assert.match(html, /<span class="code-block-metadata code-block-filename" title="src\/app\.js">src\/app\.js<\/span>/);
